@@ -1,6 +1,6 @@
 # NieRAutomata
 
-A C++ DLL project for NieR: Automata (尼尔：机械纪元).
+A C++ Console project for NieR: Automata (尼尔：机械纪元).
 
 ## Project Structure
 
