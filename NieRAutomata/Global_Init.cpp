@@ -23,7 +23,7 @@ pid_t find_game_pid(const char *exe_name) {
         if (entry->d_type != DT_DIR) continue;
         if (!is_number(entry->d_name)) continue;
 
-        char maps_path[256];
+        char maps_path[320];
         snprintf(maps_path, sizeof(maps_path), "/proc/%s/maps", entry->d_name);
         FILE *f = fopen(maps_path, "r");
         if (!f) continue;

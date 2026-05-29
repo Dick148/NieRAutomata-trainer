@@ -1,6 +1,6 @@
 ﻿#include "stdafx.h"
 //直接读取到本进程memory
-static ItemInfo g_ItemInfoArray[0x200]{ 0 };
+static ItemInfo g_ItemInfoArray[0x200]{};
 static int      g_ItemListIndex2MemoIndexArray[0x200]{ 0 };
 static int      g_ItemListIndex2ItemIDArray[0x200]{ 0 };
 
@@ -77,7 +77,7 @@ int main()
             }
         case 2:
            {
-            for (size_t i = 0; i < g_GameInside._ITEM_TOTAL_COUNT_; i++)
+            for (size_t i = 0; i < (size_t)g_GameInside._ITEM_TOTAL_COUNT_; i++)
                {
                 std::cout << "++++++++++++++++++++++++++++++++" << std::endl;
                 std::cout << "Item ID: " << g_ItemInfoArray[i].ItemID << std::endl;
