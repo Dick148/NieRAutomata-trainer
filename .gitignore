@@ -25,3 +25,7 @@ ipch/
 *.cachefile
 *.VC.db
 *.VC.VC.opendb
+
+# Linux build artifacts
+*.o
+NieRAutomata_trainer
