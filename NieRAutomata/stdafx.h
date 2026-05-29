@@ -17,6 +17,7 @@ typedef uint32_t     DWORD;
 typedef void*        LPVOID;
 typedef const void*  LPCVOID;
 typedef size_t       SIZE_T;
+typedef int64_t      INT64;
 
 // ── Project headers ──
 #include "GOFFSET.h"

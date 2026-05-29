@@ -6,23 +6,6 @@ static int      g_ItemListIndex2ItemIDArray[0x200]{ 0 };
 
 int main()
 {
-    // 窗口初始配置
-    HWND hwnd = GetConsoleWindow();
-    if (hwnd != NULL)
-    {
-        // 设置窗口大小
-        RECT rect;
-        rect.left = 0;
-        rect.top = 40;
-        rect.right = 610;
-        rect.bottom = 650;
-        MoveWindow(hwnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
-
-        // 设置窗口始终置顶
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    }
-
-
     // 全局变量初始化
     Global_Init();
     
@@ -32,30 +15,18 @@ int main()
     //循环
     while (1)
     {
-        ReadProcessMemory
-        (
-            hProcess,
-            (LPCVOID)(g_GameInside._ArrayAddr_OF_ITEM_LIST_INDEX_TO_MEMO_INDEX_),
-            (LPVOID)g_ItemListIndex2MemoIndexArray,
-            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(int),
-            0
-        );
-        ReadProcessMemory
-        (
-            hProcess,
-            (LPCVOID)(g_GameInside._ArrayAddr_OF_ITEM_LIST_INDEX_TO_ITEM_ID_),
-            (LPVOID)g_ItemListIndex2ItemIDArray,
-            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(int),
-            0
-        );
-        ReadProcessMemory
-        (
-            hProcess,
-            (LPCVOID)(g_GameInside._ArrayAddr_OF_ITEM_IN_MEMO_),
-            (LPVOID)g_ItemInfoArray,
-            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(ItemInfo),
-            0
-        );
+        MEM<uint8_t>::ReadMemoryBlock(
+            g_GameInside._ArrayAddr_OF_ITEM_LIST_INDEX_TO_MEMO_INDEX_,
+            g_ItemListIndex2MemoIndexArray,
+            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(int));
+        MEM<uint8_t>::ReadMemoryBlock(
+            g_GameInside._ArrayAddr_OF_ITEM_LIST_INDEX_TO_ITEM_ID_,
+            g_ItemListIndex2ItemIDArray,
+            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(int));
+        MEM<uint8_t>::ReadMemoryBlock(
+            g_GameInside._ArrayAddr_OF_ITEM_IN_MEMO_,
+            g_ItemInfoArray,
+            g_GameInside._ITEM_TOTAL_COUNT_ * sizeof(ItemInfo));
 
         uint32_t selector{ 0 };
         std::cout << "Input \"0\" for exit process" << std::endl;

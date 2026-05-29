@@ -2,19 +2,14 @@
 
 void AnyWriteMemory(uintptr_t AimAddress, LPVOID Buffer, DWORD size)
 {
-	SIZE_T bytesWritten;
-	DWORD oldProtect;
-	DWORD _protect_;
-	VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(AimAddress), size, PAGE_EXECUTE_READWRITE, &oldProtect);
-	if (!WriteProcessMemory(hProcess, reinterpret_cast<LPVOID>(AimAddress), Buffer, size, &bytesWritten) || bytesWritten != size)
-	{
-		VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(AimAddress), size, oldProtect, &_protect_);
+	struct iovec local  = { .iov_base = Buffer, .iov_len = size };
+	struct iovec remote = { .iov_base = reinterpret_cast<void*>(AimAddress), .iov_len = size };
+	ssize_t n = process_vm_writev(g_target_pid, &local, 1, &remote, 1, 0);
+	if (n != static_cast<ssize_t>(size))
 		throw std::runtime_error("Failed to write memory");
-	}
-	VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(AimAddress), size, oldProtect, &_protect_);
 }
 
-//¹ØÓÚÎÞµÐ
+//ï¿½ï¿½ï¿½ï¿½ï¿½Þµï¿½
 bool IsInvincible = false;
 void EnableInvincible(bool& IsInvincible)
 {
@@ -24,11 +19,11 @@ void EnableInvincible(bool& IsInvincible)
 	}
 	else
 	{
-		//¿ªÆôÎÞµÐ
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + IS_INVINCIBLE_FLAG, Invincible_the_Latter);
+		//ï¿½ï¿½ï¿½ï¿½ï¿½Þµï¿½
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + IS_INVINCIBLE_FLAG, Invincible_the_Latter);
 		std::cout << "Invincible Enabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsInvincible = true;
 	}
 }
@@ -40,16 +35,16 @@ void DisableInvincible(bool& IsInvincible)
 	}
 	else
 	{
-		//¹Ø±ÕÎÞµÐ
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + IS_INVINCIBLE_FLAG, Invincible_the_Former);
+		//ï¿½Ø±ï¿½ï¿½Þµï¿½
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + IS_INVINCIBLE_FLAG, Invincible_the_Former);
 		std::cout << "Invincible Disabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsInvincible = false;
 	}
 }
 
-//¹ØÓÚ¼¼ÄÜ0CD
+//ï¿½ï¿½ï¿½Ú¼ï¿½ï¿½ï¿½0CD
 bool HasNoSkillCD = false;
 void EnableNoSkillCD(bool& HasNoSkillCD)
 {
@@ -59,11 +54,11 @@ void EnableNoSkillCD(bool& HasNoSkillCD)
 	}
 	else
 	{
-		//¿ªÆô0CD
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + SKILL_COOL_DOWN_HOOK_ADDR, SkillCD_the_Latter);
+		//ï¿½ï¿½ï¿½ï¿½0CD
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + SKILL_COOL_DOWN_HOOK_ADDR, SkillCD_the_Latter);
 		std::cout << "No SkillCD Enabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		HasNoSkillCD = true;
 	}
 }
@@ -75,16 +70,16 @@ void DisableNoSkillCD(bool& HasNoSkillCD)
 	}
 	else
 	{
-		//¹Ø±Õ0CD
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + SKILL_COOL_DOWN_HOOK_ADDR, SkillCD_the_Former);
+		//ï¿½Ø±ï¿½0CD
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + SKILL_COOL_DOWN_HOOK_ADDR, SkillCD_the_Former);
 		std::cout << "No SkillCD Disabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		HasNoSkillCD = false;
 	}
 }
 
-//¹ØÓÚÎÞÏÞÌø
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 bool HasInfiniteJmp = false;
 void EnableInfiniteJmp(bool& HasInfiniteJmp)
 {
@@ -94,12 +89,12 @@ void EnableInfiniteJmp(bool& HasInfiniteJmp)
 	}
 	else
 	{
-		//¿ªÆôÎÞÏÞÌø
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + DOUBLE_JUMP_HOOK_ADDR_1, (LPVOID)InfiniteJmp_the_Latter_1, 0x6);
-		//MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + HOOKOFFSET::DOUBLE_JUMP_HOOK_ADDR_2, InfiniteJmp_the_Latter_2);
+		//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + DOUBLE_JUMP_HOOK_ADDR_1, (LPVOID)InfiniteJmp_the_Latter_1, 0x6);
+		//MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + HOOKOFFSET::DOUBLE_JUMP_HOOK_ADDR_2, InfiniteJmp_the_Latter_2);
 		std::cout << "Infinite Jump Enabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		HasInfiniteJmp = true;
 	}
 }
@@ -111,20 +106,20 @@ void DisableInfiniteJmp(bool& HasInfiniteJmp)
 	}
 	else
 	{
-		//¹Ø±ÕÎÞÏÞÌø
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + DOUBLE_JUMP_HOOK_ADDR_1, (LPVOID)InfiniteJmp_the_Former_1,0x6);
-		//MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + HOOKOFFSET::DOUBLE_JUMP_HOOK_ADDR_2, InfiniteJmp_the_Former_2);
+		//ï¿½Ø±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + DOUBLE_JUMP_HOOK_ADDR_1, (LPVOID)InfiniteJmp_the_Former_1,0x6);
+		//MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + HOOKOFFSET::DOUBLE_JUMP_HOOK_ADDR_2, InfiniteJmp_the_Former_2);
 		std::cout << "Infinite Jump Disabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		HasInfiniteJmp = false;
 	}
 }
 
-//¹ØÓÚÒÆ¶¯ËÙ¶È
+//ï¿½ï¿½ï¿½ï¿½ï¿½Æ¶ï¿½ï¿½Ù¶ï¿½
 void EnableNxSpeedRate(uintptr_t PlayerEntity)
 {
-		//ÊäÈë×Ô¶¨ÒåÒÆËÙ¼°Ê±³¤
+		//ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¼ï¿½Ê±ï¿½ï¿½
 		float ManualSpeedRate{ 0 };
 		float ManualSpeedMODLastTime{ 0 };
 		std::cout << "Input Your Speed Rate" << std::endl;
@@ -132,7 +127,7 @@ void EnableNxSpeedRate(uintptr_t PlayerEntity)
 		std::cout << "Input Your Speed MOD Last Time" << std::endl;
 		std::cin >> ManualSpeedMODLastTime;
 
-		//Ð´Èë
+		//Ð´ï¿½ï¿½
 		MEM<float>::WriteMemory(PlayerEntity + MOVE_SPEED_UP_LAST_TIME, ManualSpeedMODLastTime);
 		MEM<float>::WriteMemory(PlayerEntity + MOVE_SPEED_UP_LAST_TIME + 0x4, ManualSpeedMODLastTime);
 		MEM<float>::WriteMemory(PlayerEntity + MOVE_SPEED_UP_RATE, ManualSpeedRate);
@@ -140,14 +135,14 @@ void EnableNxSpeedRate(uintptr_t PlayerEntity)
 }
 void DisableNxSpeedRate(uintptr_t PlayerEntity)
 {
-	    //ÓÃÓÚÇåÁã
+	    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	    INT64 _0TEMP{ 0 };
 
 		MEM<INT64>::WriteMemory(PlayerEntity + MOVE_SPEED_UP_LAST_TIME, _0TEMP);
 		std::cout << "Nx Speed Rate Disabled!" << std::endl;
 }
 
-//¹ØÓÚ×Ô¶¨ÒåÉËº¦±¶ÂÊ
+//ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½Ëºï¿½ï¿½ï¿½ï¿½ï¿½
 bool IsManualDamageRateON = false;
 void EnableManualDamageRate(bool& IsManualDamageRateON)
 {
@@ -157,19 +152,19 @@ void EnableManualDamageRate(bool& IsManualDamageRateON)
 	}
 	else 
 	{
-		//ÊäÈë×Ô¶¨Òå±¶ÂÊ
+		//ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½å±¶ï¿½ï¿½
 		int ManualDamageRate{ 0 };
 		std::cout << "Input Your Damage Rate :" << std::endl;
 		std::cin >> ManualDamageRate;
 		
-		//ÏòCODECAVEÐ´Èë×Ô¶¨Òå±¶ÂÊ
-		MEM<int>::WriteMemory((uintptr_t)hModule_NieRAutomata + CODE_CAVE_ADDR, ManualDamageRate);
+		//ï¿½ï¿½CODECAVEÐ´ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½å±¶ï¿½ï¿½
+		MEM<int>::WriteMemory(g_ModuleBase_NieRAutomata + CODE_CAVE_ADDR, ManualDamageRate);
 
-		//¹Ò¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + MANUAL_DAMAGE_RATE_HOOK_ADDR, (LPVOID)MANUAL_DAMAGE_RATE_HOOK_ADDR_Latter, 0x6);
+		//ï¿½Ò¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + MANUAL_DAMAGE_RATE_HOOK_ADDR, (LPVOID)MANUAL_DAMAGE_RATE_HOOK_ADDR_Latter, 0x6);
 		std::cout << "Manual Damage Rate Enabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsManualDamageRateON = true;
 	}
 }
@@ -181,16 +176,16 @@ void DisableManualDamageRate(bool& IsManualDamageRateON)
 	}
 	else
 	{
-		//Ð¶ÔØ¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + MANUAL_DAMAGE_RATE_HOOK_ADDR, (LPVOID)MANUAL_DAMAGE_RATE_HOOK_ADDR_Former, 0x6);
+		//Ð¶ï¿½Ø¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + MANUAL_DAMAGE_RATE_HOOK_ADDR, (LPVOID)MANUAL_DAMAGE_RATE_HOOK_ADDR_Former, 0x6);
 		std::cout << "Manual Damage Rate Disabled!" << std::endl;
 
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsManualDamageRateON = false;
 	}
 }
 
-//¹ØÓÚÎäÆ÷Éý¼¶ÎÞÏûºÄ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 bool IsWeaponLevelUpNoCost = false;
 void EnableWeaponLevelUpNoCost(bool& IsWeaponLevelUpNoCost)
 {
@@ -200,11 +195,11 @@ void EnableWeaponLevelUpNoCost(bool& IsWeaponLevelUpNoCost)
 	}
 	else
 	{
-		//¹Ò¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + WEAPON_LEVELUP_NO_COST_HOOK_ADDR, (LPVOID)WEAPON_LEVELUP_NO_COST_HOOK_ADDR_Latter, 0x8);
+		//ï¿½Ò¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + WEAPON_LEVELUP_NO_COST_HOOK_ADDR, (LPVOID)WEAPON_LEVELUP_NO_COST_HOOK_ADDR_Latter, 0x8);
 		std::cout << "Weapon Level Up No Cost Enabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsWeaponLevelUpNoCost = true;
 	}
 }
@@ -216,16 +211,16 @@ void DisableWeaponLevelUpNoCost(bool& IsWeaponLevelUpNoCost)
 	}
 	else 
 	{
-		//Ð¶ÔØ¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + WEAPON_LEVELUP_NO_COST_HOOK_ADDR, (LPVOID)WEAPON_LEVELUP_NO_COST_HOOK_ADDR_Former, 0x8);
+		//Ð¶ï¿½Ø¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + WEAPON_LEVELUP_NO_COST_HOOK_ADDR, (LPVOID)WEAPON_LEVELUP_NO_COST_HOOK_ADDR_Former, 0x8);
 		std::cout << "Weapon Level Up No Cost Disabled!" << std::endl;
 		
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsWeaponLevelUpNoCost = false;
 	}
 }
 
-//¹ØÓÚÐ¾Æ¬²å²ÛÏûºÄ½µµÍÎª1
+//ï¿½ï¿½ï¿½ï¿½Ð¾Æ¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä½ï¿½ï¿½ï¿½Îª1
 bool IsChipCostLeast = false;
 void EnableChipCostLeast(bool& IsChipCostLeast)
 {
@@ -235,11 +230,11 @@ void EnableChipCostLeast(bool& IsChipCostLeast)
 	}
 	else 
 	{
-		//¹Ò¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + CHIP_COST_LEAST_HOOK_ADDR, (LPVOID)CHIP_COST_LEAST_HOOK_ADDR_Latter, 0x7);
+		//ï¿½Ò¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + CHIP_COST_LEAST_HOOK_ADDR, (LPVOID)CHIP_COST_LEAST_HOOK_ADDR_Latter, 0x7);
 		std::cout << "Chip Cost Least Enabled!" << std::endl;
 
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsChipCostLeast = true;
 	}
 }
@@ -251,16 +246,16 @@ void DisableChipCostLeast(bool& IsChipCostLeast)
 	}
 	else
 	{
-		//Ð¶ÔØ¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + CHIP_COST_LEAST_HOOK_ADDR, (LPVOID)CHIP_COST_LEAST_HOOK_ADDR_Former, 0x7);
+		//Ð¶ï¿½Ø¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + CHIP_COST_LEAST_HOOK_ADDR, (LPVOID)CHIP_COST_LEAST_HOOK_ADDR_Former, 0x7);
 		std::cout << "Chip Cost Least Disabled!" << std::endl;
 
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsChipCostLeast = false;
 	}
 }
 
-//¹ØÓÚPODÉý¼¶ÎÞÏûºÄ
+//ï¿½ï¿½ï¿½ï¿½PODï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 bool IsPodLevelUpNoCost = false;
 void EnablePodLevelUpNoCost(bool& IsPodLevelUpNoCost)
 {
@@ -270,11 +265,11 @@ void EnablePodLevelUpNoCost(bool& IsPodLevelUpNoCost)
 	}
 	else
 	{
-		//¹Ò¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + POD_LEVEL_UP_NO_COST_HOOK_ADDR, (LPVOID)POD_LEVEL_UP_NO_COST_HOOK_ADDR_Latter, 0x8);
+		//ï¿½Ò¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + POD_LEVEL_UP_NO_COST_HOOK_ADDR, (LPVOID)POD_LEVEL_UP_NO_COST_HOOK_ADDR_Latter, 0x8);
 		std::cout << "Pod Level Up No Cost Enabled!" << std::endl;
 
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsPodLevelUpNoCost = true;
 	}
 }
@@ -286,16 +281,16 @@ void DisablePodLevelUpNoCost(bool& IsPodLevelUpNoCost)
 	}
 	else
 	{
-		//Ð¶ÔØ¹³×Ó
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + POD_LEVEL_UP_NO_COST_HOOK_ADDR, (LPVOID)POD_LEVEL_UP_NO_COST_HOOK_ADDR_Former, 0x8);
+		//Ð¶ï¿½Ø¹ï¿½ï¿½ï¿½
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + POD_LEVEL_UP_NO_COST_HOOK_ADDR, (LPVOID)POD_LEVEL_UP_NO_COST_HOOK_ADDR_Former, 0x8);
 		std::cout << "Pod Level Up No Cost Disabled!" << std::endl;
 
-		//ÉèÖÃ¿ª¹Ø
+		//ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½
 		IsPodLevelUpNoCost = false;
 	}
 }
 
-//¹ØÓÚµöÓã
+//ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½
 bool IsFishHooked = false;
 void EnableFishManually(bool& IsFishHooked)
 {
@@ -305,17 +300,17 @@ void EnableFishManually(bool& IsFishHooked)
 	}
 	else 
 	{ 
-		//½ÓÊÕÊäÈë
+		//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		int idx{ 0 };
 		std::cout << "Input the Index Of the Fish You Want:" << std::endl;
 		std::cin >> std::hex >> idx >> std::dec;
 		
-		//Ð´Èëfishcave
-		MEM<int>::WriteMemory((uintptr_t)hModule_NieRAutomata + FISH_CAVE_ADDR - 0x4, idx);
-		AnyWriteMemory((uintptr_t)hModule_NieRAutomata + FISH_CAVE_ADDR, (LPVOID)FishHookCODE, 8);
+		//Ð´ï¿½ï¿½fishcave
+		MEM<int>::WriteMemory(g_ModuleBase_NieRAutomata + FISH_CAVE_ADDR - 0x4, idx);
+		AnyWriteMemory(g_ModuleBase_NieRAutomata + FISH_CAVE_ADDR, (LPVOID)FishHookCODE, 8);
 		
-		//¹Ò¹³×Ó
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + FISH_RELOC_ADDR, FISH_RELOC_ADDR_Latter);
+		//ï¿½Ò¹ï¿½ï¿½ï¿½
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + FISH_RELOC_ADDR, FISH_RELOC_ADDR_Latter);
 		std::cout << "FishManually Enabled" << std::endl;
 	}
 }
@@ -327,44 +322,44 @@ void DisableFishManually(bool& IsFishHooked)
 	}
 	else
 	{
-		//Ð¶¹³×Ó
-		MEM<BYTE>::WriteMemory((uintptr_t)hModule_NieRAutomata + FISH_RELOC_ADDR, FISH_RELOC_ADDR_Former);
+		//Ð¶ï¿½ï¿½ï¿½ï¿½
+		MEM<BYTE>::WriteMemory(g_ModuleBase_NieRAutomata + FISH_RELOC_ADDR, FISH_RELOC_ADDR_Former);
 		std::cout << "FishManually Disabled" << std::endl;
 	}
 }
 
 void showName_Index()
 {
-	std::cout << "2A:âŸ¥Ñ¥¤¥×                |29:Pod042" << std::endl;
-	std::cout << "28:‰²¤ì¤¿ã|                |27:¥Ð¥Ã¥Æ¥ê©`" << std::endl;
-	std::cout << "26:¥¬¥¹¥Ü¥ó¥Ù              |25:¥¿¥¤¥ä" << std::endl;
-	std::cout << "24:™CÐµÉúÃüÌå¤Îî^²¿        |23:µ­Ë®¥¨¥¤ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "22:¥¦¥Ð¥¶¥áÐÍ™CÐµÉúÃüÌå    |21:¥¢¥í¥ï¥ÊÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "20:¥«¥Ö¥È¥¬¥Ë™CÐµÉúÃüÌå    |1F:¥¢¥¸ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "1E:¥·©`¥é¥«¥ó¥¹ÐÍ™CÐµÉúÃüÌå|1D:¥¿¥¤ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "1C:¥Ò¥È¥ÇÐÍ™CÐµÉúÃüÌå      |1B:¥«¥¸¥­ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "1A:¥Õ¥°ÐÍ™CÐµÉúÃüÌå        |19:¥À¥ë¥Þ¥¦¥ªÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "18:¥Õ¥ÊÐÍ™CÐµÉúÃüÌå        |17:¥Ô¥é¥ë¥¯ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "16:¥³¥¤ÐÍ™CÐµÉúÃüÌå        |15:¥á¥À¥«ÐÍ™CÐµÉúÃüÌå" << std::endl;
-	std::cout << "14:¥¦¥Ð¥¶¥á                |13:¥¿¥¤" << std::endl;
-	std::cout << "12:¥Ò¥È¥Ç                  |11:¥«¥Ö¥È¥à¥·¥¦¥ª" << std::endl;
-	std::cout << "10:¥«¥Ö¥È¥¬¥Ë              |0F:¥¢¥¸" << std::endl;
-	std::cout << "0E:¥«¥¸¥­                  |0D:¥Õ¥°" << std::endl;
-	std::cout << "0C:¥·©`¥é¥«¥ó¥¹            |0B:¥ê¥ç¥¦¥¬¥ó" << std::endl;
-	std::cout << "0A:¥ß¥¸¥ó¥³                |09:¥¢¥Ö¥é" << std::endl;
-	std::cout << "08:¥Ô¥é¥ë¥¯                |07:µ­Ë®¥¨¥¤" << std::endl;
-	std::cout << "06:Ã«¥´¥¤                  |05:¥³¥¤" << std::endl;
-	std::cout << "04:¥À¥ë¥Þ¥¦¥ª              |03:¥Õ¥Ê" << std::endl;
-	std::cout << "02:¥á¥À¥«                  |01:¥Õ¥¿¤¯¤Ó" << std::endl;
-	std::cout << "00:¥¢¥í¥ï¥Ê" << std::endl;
+	std::cout << "2A:âŸ¥Ñ¥ï¿½ï¿½ï¿½                |29:Pod042" << std::endl;
+	std::cout << "28:ï¿½ï¿½ï¿½ì¤¿ï¿½|                |27:ï¿½Ð¥Ã¥Æ¥ï¿½`" << std::endl;
+	std::cout << "26:ï¿½ï¿½ï¿½ï¿½ï¿½Ü¥ï¿½ï¿½              |25:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "24:ï¿½CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½^ï¿½ï¿½        |23:ï¿½ï¿½Ë®ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "22:ï¿½ï¿½ï¿½Ð¥ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½    |21:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "20:ï¿½ï¿½ï¿½Ö¥È¥ï¿½ï¿½Ë™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½    |1F:ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "1E:ï¿½ï¿½ï¿½`ï¿½é¥«ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½|1D:ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "1C:ï¿½Ò¥È¥ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½      |1B:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "1A:ï¿½Õ¥ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½        |19:ï¿½ï¿½ï¿½ï¿½Þ¥ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "18:ï¿½Õ¥ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½        |17:ï¿½Ô¥ï¿½ë¥¯ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "16:ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½        |15:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í™CÐµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "14:ï¿½ï¿½ï¿½Ð¥ï¿½ï¿½ï¿½                |13:ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "12:ï¿½Ò¥È¥ï¿½                  |11:ï¿½ï¿½ï¿½Ö¥È¥à¥·ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "10:ï¿½ï¿½ï¿½Ö¥È¥ï¿½ï¿½ï¿½              |0F:ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "0E:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½                  |0D:ï¿½Õ¥ï¿½" << std::endl;
+	std::cout << "0C:ï¿½ï¿½ï¿½`ï¿½é¥«ï¿½ï¿½            |0B:ï¿½ï¿½ç¥¦ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "0A:ï¿½ß¥ï¿½ï¿½ï¿½                |09:ï¿½ï¿½ï¿½Ö¥ï¿½" << std::endl;
+	std::cout << "08:ï¿½Ô¥ï¿½ë¥¯                |07:ï¿½ï¿½Ë®ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "06:Ã«ï¿½ï¿½ï¿½ï¿½                  |05:ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "04:ï¿½ï¿½ï¿½ï¿½Þ¥ï¿½ï¿½ï¿½              |03:ï¿½Õ¥ï¿½" << std::endl;
+	std::cout << "02:ï¿½ï¿½ï¿½ï¿½ï¿½                  |01:ï¿½Õ¥ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
+	std::cout << "00:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½" << std::endl;
 }
 
-//Ô¤ÏÈÐ´ºÃMyCodeBuffer
+//Ô¤ï¿½ï¿½Ð´ï¿½ï¿½MyCodeBuffer
 void PreWriteMyCodeBuffer2CodeCave()
 {
-	AnyWriteMemory((uintptr_t)hModule_NieRAutomata + CODE_CAVE_ADDR, (LPVOID)MyCodeBuffer, 0x90);
+	AnyWriteMemory(g_ModuleBase_NieRAutomata + CODE_CAVE_ADDR, (LPVOID)MyCodeBuffer, 0x90);
 }
 void RestoreCodeCave()
 {
-	AnyWriteMemory((uintptr_t)hModule_NieRAutomata + CODE_CAVE_ADDR, (LPVOID)ZEROMEMO, 0x90);
+	AnyWriteMemory(g_ModuleBase_NieRAutomata + CODE_CAVE_ADDR, (LPVOID)ZEROMEMO, 0x90);
 }
