@@ -1,5 +1,12 @@
 #pragma once
 
+#include <string>
+
+// ── Linux-native memory I/O via process_vm_readv / process_vm_writev ──
+// Replaces ReadProcessMemory / WriteProcessMemory / VirtualProtectEx.
+// No page protection dance needed — process_vm_writev handles CoW transparently.
+// g_target_pid comes from Global_Init (the game's Linux PID).
+
 template<typename T>
 class MEM
 {
@@ -7,25 +14,22 @@ public:
     static T ReadMemory(uintptr_t address)
     {
         T buffer;
-        SIZE_T bytesRead;
-        if (ReadProcessMemory(hProcess, reinterpret_cast<LPCVOID>(address), &buffer, sizeof(T), &bytesRead) && bytesRead == sizeof(T))
-        {
-            return buffer;
-        }
-        throw std::runtime_error("Failed to read memory");
+        struct iovec local  = { .iov_base = &buffer, .iov_len = sizeof(T) };
+        struct iovec remote = { .iov_base = reinterpret_cast<void*>(address), .iov_len = sizeof(T) };
+        ssize_t n = process_vm_readv(g_target_pid, &local, 1, &remote, 1, 0);
+        if (n != static_cast<ssize_t>(sizeof(T)))
+            throw std::runtime_error(
+                "MEM::ReadMemory failed at 0x" + std::to_string(address));
+        return buffer;
     }
 
     static void WriteMemory(uintptr_t address, T value)
     {
-        SIZE_T bytesWritten;
-        DWORD oldProtect;
-        DWORD  _Protect_;
-		VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(address), sizeof(T), PAGE_EXECUTE_READWRITE, &oldProtect);
-        if (!WriteProcessMemory(hProcess, reinterpret_cast<LPVOID>(address), &value, sizeof(T), &bytesWritten) || bytesWritten != sizeof(T))
-        {
-            VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(address), sizeof(T), oldProtect, &_Protect_);
-            throw std::runtime_error("Failed to write memory");
-        }
-        VirtualProtectEx(hProcess, reinterpret_cast<LPVOID>(address), sizeof(T), oldProtect, &_Protect_);
+        struct iovec local  = { .iov_base = &value, .iov_len = sizeof(T) };
+        struct iovec remote = { .iov_base = reinterpret_cast<void*>(address), .iov_len = sizeof(T) };
+        ssize_t n = process_vm_writev(g_target_pid, &local, 1, &remote, 1, 0);
+        if (n != static_cast<ssize_t>(sizeof(T)))
+            throw std::runtime_error(
+                "MEM::WriteMemory failed at 0x" + std::to_string(address));
     }
 };

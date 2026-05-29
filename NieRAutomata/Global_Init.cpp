@@ -1,107 +1,103 @@
 #include "stdafx.h"
 
-// ¶¨ÒåÈ«¾Ö±äÁ¿
-HANDLE hProcess = nullptr;
-DWORD pid = 0;
-HMODULE hModule_NieRAutomata = nullptr;
+// â”€â”€ Global state â”€â”€
+pid_t     g_target_pid               = 0;
+uintptr_t g_ModuleBase_NieRAutomata  = 0;
 GameInside g_GameInside;
 
-DWORD GetPIDByName()
-{
-    DWORD dwpid = 0;
-    HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (hSnapshot != INVALID_HANDLE_VALUE)
-    {
-        PROCESSENTRY32 pe;
-        pe.dwSize = sizeof(PROCESSENTRY32);
-        if (Process32First(hSnapshot, &pe))
-        {
-            do
-            {
-                if (wcscmp(pe.szExeFile, TARGET_GAME_PROCESS_NAME) == 0)
-                {
-                    dwpid = pe.th32ProcessID;
-                    break;
-                }
-            } while (Process32Next(hSnapshot, &pe));
+// â”€â”€ Helper: check if a string is all digits â”€â”€
+static bool is_number(const char *s) {
+    if (!s || !*s) return false;
+    for (; *s; s++)
+        if (*s < '0' || *s > '9') return false;
+    return true;
+}
+
+// â”€â”€ Find a Wine process that has target .exe mapped â”€â”€
+pid_t find_game_pid(const char *exe_name) {
+    DIR *proc = opendir("/proc");
+    if (!proc) return -1;
+
+    struct dirent *entry;
+    while ((entry = readdir(proc)) != NULL) {
+        if (entry->d_type != DT_DIR) continue;
+        if (!is_number(entry->d_name)) continue;
+
+        char maps_path[256];
+        snprintf(maps_path, sizeof(maps_path), "/proc/%s/maps", entry->d_name);
+        FILE *f = fopen(maps_path, "r");
+        if (!f) continue;
+
+        char line[512];
+        bool found = false;
+        while (fgets(line, sizeof(line), f)) {
+            if (strstr(line, exe_name)) {
+                found = true;
+                break;
+            }
         }
-        CloseHandle(hSnapshot);
-    }
-    return dwpid;
-}
+        fclose(f);
 
-HMODULE GetModuleBaseAddress(DWORD dwpid, const wchar_t* moduleName)
-{
-    HMODULE hModule = NULL;
-    HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, dwpid);
-    if (hSnapshot != INVALID_HANDLE_VALUE)
-    {
-        MODULEENTRY32 me;
-        me.dwSize = sizeof(MODULEENTRY32);
-        if (Module32First(hSnapshot, &me))
-        {
-            do
-            {
-                if (wcscmp(me.szModule, moduleName) == 0)
-                {
-                    hModule = me.hModule;
-                    break;
-                }
-            } while (Module32Next(hSnapshot, &me));
+        if (found) {
+            pid_t pid = (pid_t)strtol(entry->d_name, NULL, 10);
+            closedir(proc);
+            return pid;
         }
-        CloseHandle(hSnapshot);
     }
-    return hModule;
+    closedir(proc);
+    return -1;
 }
 
-HANDLE GetProcessHandle(DWORD pid)
-{
-    return OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
+// â”€â”€ Parse /proc/<pid>/maps for the first mapping of target .exe â”€â”€
+uintptr_t get_module_base(pid_t pid, const char *exe_name) {
+    char maps_path[256];
+    snprintf(maps_path, sizeof(maps_path), "/proc/%d/maps", pid);
+
+    FILE *f = fopen(maps_path, "r");
+    if (!f) return 0;
+
+    char line[512];
+    uintptr_t base = 0;
+    while (fgets(line, sizeof(line), f)) {
+        if (strstr(line, exe_name)) {
+            // Format: "00400000-00401000 r-xp 00000000 fd:01 ... /path/to/game.exe"
+            char *dash = strchr(line, '-');
+            if (!dash) continue;
+            *dash = '\0';
+            base = strtoull(line, NULL, 16);
+            break;
+        }
+    }
+    fclose(f);
+    return base;
 }
 
-void Global_Init()
-{
-    pid = GetPIDByName();
-    if (pid == 0)
-    {
-        throw std::runtime_error("Failed to find NieRAutomata process");
-    }
+// â”€â”€ One-shot init: find PID â†’ find base â†’ init GameInside â”€â”€
+void Global_Init() {
+    g_target_pid = find_game_pid(TARGET_GAME_EXE_NAME);
+    if (g_target_pid <= 0)
+        throw std::runtime_error("Failed to find " + std::string(TARGET_GAME_EXE_NAME) + " process");
 
-    hProcess = GetProcessHandle(pid);
-    if (hProcess == nullptr)
-    {
-        throw std::runtime_error("Failed to open process handle");
-    }
-
-    hModule_NieRAutomata = GetModuleBaseAddress(pid, TARGET_GAME_PROCESS_NAME);
-    if (hModule_NieRAutomata == nullptr)
-    {
-        CloseHandle(hProcess);
-        hProcess = nullptr;
-        throw std::runtime_error("Failed to get module base address");
+    g_ModuleBase_NieRAutomata = get_module_base(g_target_pid, TARGET_GAME_EXE_NAME);
+    if (g_ModuleBase_NieRAutomata == 0) {
+        g_target_pid = 0;
+        throw std::runtime_error("Failed to get module base address from /proc/" +
+                                 std::to_string(g_target_pid) + "/maps");
     }
 
     std::cout << "Global initialization completed successfully!" << std::endl;
-    std::cout << "PID: " << pid << std::endl;
-    std::cout << "Module Base: 0x" << std::hex << hModule_NieRAutomata << std::dec << std::endl;
+    std::cout << "PID: " << g_target_pid << std::endl;
+    std::cout << "Module Base: 0x" << std::hex << g_ModuleBase_NieRAutomata << std::dec << std::endl;
 
-    // ³õÊ¼»¯ÓÎÏ·ÄÚ²¿Êý¾Ý
-    if (!g_GameInside.Initialize(reinterpret_cast<uintptr_t>(hModule_NieRAutomata)))
-    {
+    if (!g_GameInside.Initialize(g_ModuleBase_NieRAutomata)) {
         Global_Cleanup();
         throw std::runtime_error("Failed to initialize game data");
     }
-
 }
 
-void Global_Cleanup()
-{
+// â”€â”€ Cleanup â”€â”€
+void Global_Cleanup() {
     RestoreCodeCave();
-    if (hProcess != nullptr)
-    {
-        CloseHandle(hProcess);
-        hProcess = nullptr;
-    }
-    pid = 0;
-    hModule_NieRAutomata = nullptr;
+    g_target_pid              = 0;
+    g_ModuleBase_NieRAutomata = 0;
 }

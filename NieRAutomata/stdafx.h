@@ -1,18 +1,29 @@
 #pragma once
 
-// Windows ϵͳͷ�ļ�
-#include <Windows.h>
+// ── Linux system headers ──
+#include <cstdint>
+#include <cstring>
+#include <cstdlib>
 #include <iostream>
 #include <vector>
-#include <TlHelp32.h>
 #include <stdexcept>
+#include <unistd.h>
+#include <sys/uio.h>
+#include <dirent.h>
 
-// ��Ŀͷ�ļ�
+// ── Windows → Linux type compatibility ──
+typedef uint8_t      BYTE;
+typedef uint32_t     DWORD;
+typedef void*        LPVOID;
+typedef const void*  LPCVOID;
+typedef size_t       SIZE_T;
+
+// ── Project headers ──
 #include "GOFFSET.h"
 #include "Global_Init.h"
 #include "MEM.hpp"
 #include "GameInside.h"
 #include "HOOK.h"
 
-// ȫ�ֶ���
-#define TARGET_GAME_PROCESS_NAME L"NieRAutomata.exe"
+// ── Game .exe name for /proc/<pid>/maps lookup ──
+#define TARGET_GAME_EXE_NAME "NieRAutomata.exe"

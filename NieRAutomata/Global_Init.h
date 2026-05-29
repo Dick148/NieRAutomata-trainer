@@ -1,14 +1,14 @@
 #pragma once
 
-// Ç°ÏòÉùÃ÷
-DWORD GetPIDByName();
-HMODULE GetModuleBaseAddress(DWORD pid, const wchar_t* moduleName);
-HANDLE GetProcessHandle(DWORD pid);
-void Global_Init();
-void Global_Cleanup();
+#include <sys/types.h>
 
-// Íâ²¿±äÁ¿ÉùÃ÷
-extern HANDLE hProcess;
-extern DWORD pid;
-extern HMODULE hModule_NieRAutomata;
+// â”€â”€ Forward declarations â”€â”€
+pid_t      find_game_pid(const char *exe_name);
+uintptr_t  get_module_base(pid_t pid, const char *exe_name);
+void       Global_Init();
+void       Global_Cleanup();
+
+// â”€â”€ Global state (was HANDLE / DWORD / HMODULE on Windows) â”€â”€
+extern pid_t      g_target_pid;               // Linux PID of the Wine game process
+extern uintptr_t  g_ModuleBase_NieRAutomata;  // base address from /proc/<pid>/maps
 extern class GameInside g_GameInside;
